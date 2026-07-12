@@ -11,3 +11,17 @@ But seriously, I do hope its useful for someone ;)
 
 #### "How did you do this?"
 *I didn't, Claude did. Maybe. Ehh, I'll help out a bit.*
+
+## Running it
+
+```
+npm install
+npm run dev
+```
+
+Then open http://localhost:3000, click "+ Add" in the sidebar, and point it at
+a folder of samples. It'll scan recursively, pull whatever BWF/iXML/ID3
+metadata it can find, and index everything into a local SQLite file at
+`.data/library.sqlite3` (gitignored, never touches your source files).
+
+See [sample-browser-spec.md](sample-browser-spec.md) for the full design spec.
