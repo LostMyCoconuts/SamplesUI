@@ -167,6 +167,14 @@ export default function Page() {
     );
   }
 
+  async function revealSample(id: number) {
+    // Browsers can't originate a real file drag (Cubase and most native apps
+    // don't accept the "virtual file" drag Chrome's DownloadURL produces), so
+    // this opens Explorer with the file pre-selected — dragging from there is
+    // a real OS-level drag and works fine.
+    await fetch(`/api/samples/${id}/reveal`, { method: "POST" });
+  }
+
   const play = useCallback(
     async (sample: Sample) => {
       setSelectedId(sample.id);
@@ -248,6 +256,7 @@ export default function Page() {
             play(s);
           }}
           onToggleFavorite={toggleFavorite}
+          onReveal={revealSample}
         />
       </div>
 
@@ -257,6 +266,7 @@ export default function Page() {
         onAddTag={addTag}
         onRemoveTag={removeTag}
         onPlay={play}
+        onReveal={revealSample}
         isPlaying={selectedSample !== null && playingId === selectedSample.id}
       />
 

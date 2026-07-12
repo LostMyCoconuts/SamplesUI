@@ -23,6 +23,7 @@ type DetailPanelProps = {
   onAddTag: (id: number, name: string) => void;
   onRemoveTag: (id: number, name: string) => void;
   onPlay: (sample: Sample) => void;
+  onReveal: (id: number) => void;
   isPlaying: boolean;
 };
 
@@ -47,6 +48,7 @@ function DetailPanelForm({
   onAddTag,
   onRemoveTag,
   onPlay,
+  onReveal,
   isPlaying,
 }: DetailPanelProps & { sample: Sample }) {
   const [title, setTitle] = useState(sample.user_title ?? "");
@@ -71,7 +73,7 @@ function DetailPanelForm({
           >
             {isPlaying ? "■" : "▶"}
           </button>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="text-sm font-medium truncate" title={sample.filename}>
               {sample.filename}
             </div>
@@ -79,6 +81,14 @@ function DetailPanelForm({
               {sample.rel_path}
             </div>
           </div>
+          <button
+            onClick={() => onReveal(sample.id)}
+            disabled={sample.missing === 1}
+            title="Reveal in Explorer (drag from there into Cubase)"
+            className="shrink-0 w-8 h-8 rounded flex items-center justify-center text-text-faint hover:text-accent-blue-light hover:bg-bg-panel-raised disabled:opacity-30"
+          >
+            ⧉
+          </button>
         </div>
       </div>
 

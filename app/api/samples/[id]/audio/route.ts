@@ -3,14 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { getDb } from "@/lib/db";
-
-const MIME: Record<string, string> = {
-  ".wav": "audio/wav",
-  ".aiff": "audio/aiff",
-  ".aif": "audio/aiff",
-  ".mp3": "audio/mpeg",
-  ".flac": "audio/flac",
-};
+import { getAudioMimeType } from "@/lib/mime";
 
 export async function GET(
   req: NextRequest,
@@ -33,7 +26,7 @@ export async function GET(
   }
 
   const stat = fs.statSync(absPath);
-  const mime = MIME[sample.extension] ?? "application/octet-stream";
+  const mime = getAudioMimeType(sample.extension);
   const range = req.headers.get("range");
 
   const headers: Record<string, string> = {
