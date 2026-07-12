@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { exec, execFile } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
 
@@ -11,8 +11,16 @@ export function revealInFileManager(absPath: string): void {
   const platform = os.platform();
 
   if (platform === "win32") {
-    // explorer.exe routinely exits non-zero even on success; this is fire-and-forget.
-    execFile("explorer.exe", [`/select,${absPath}`], () => {});
+    // explorer.exe does its own raw command-line parsing for /select, rather
+    // than standard argv parsing — execFile's automatic quoting wraps the
+    // *entire* argument (including the "/select," prefix) when the path has
+    // spaces, which explorer's parser can't handle, and it silently falls
+    // back to the default folder. Using exec (shell-invoked) with the quotes
+    // placed only around the path, as explorer itself expects, avoids that.
+    // Paths here always come from the trusted samples DB, never raw request
+    // input, but strip stray quote characters defensively regardless.
+    const safePath = absPath.replace(/"/g, "");
+    exec(`explorer.exe /select,"${safePath}"`, () => {});
   } else if (platform === "darwin") {
     execFile("open", ["-R", absPath], () => {});
   } else {
