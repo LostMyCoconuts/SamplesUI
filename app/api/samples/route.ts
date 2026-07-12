@@ -7,7 +7,7 @@ export async function GET(req: NextRequest) {
   const q = sp.get("q") ?? "";
   const rootId = sp.get("rootId");
   const packName = sp.get("packName");
-  const dirPath = sp.get("dirPath"); // exact folder, non-recursive browse
+  const dirPath = sp.get("dirPath"); // folder and everything nested beneath it
   const bpmMin = sp.get("bpmMin");
   const bpmMax = sp.get("bpmMax");
   const key = sp.get("key");
@@ -30,8 +30,13 @@ export async function GET(req: NextRequest) {
     args.push(packName);
   }
   if (dirPath !== null) {
-    clauses.push("s.dir_path = ?");
-    args.push(dirPath);
+    // Recursive: include files directly in this folder plus everything in
+    // subfolders, so folders that only contain subfolders aren't dead ends
+    // in the list view. Escape LIKE wildcards so folder names containing
+    // "%" or "_" don't cause spurious matches.
+    const escaped = dirPath.replace(/[%_\\]/g, "\\$&");
+    clauses.push("(s.dir_path = ? OR s.dir_path LIKE ? ESCAPE '\\')");
+    args.push(dirPath, `${escaped}/%`);
   }
   if (bpmMin) {
     clauses.push("COALESCE(s.user_bpm, s.meta_bpm) >= ?");
