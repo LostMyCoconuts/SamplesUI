@@ -2,12 +2,29 @@
 
 import { List, type RowComponentProps } from "react-window";
 import { effectiveBpm, effectiveKey, effectiveTitle, type Sample } from "@/lib/types";
+import { getAudioMimeType } from "@/lib/mime";
 
 function formatDuration(sec: number | null): string {
   if (sec === null) return "--:--";
   const m = Math.floor(sec / 60);
   const s = Math.floor(sec % 60);
   return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+// Native OS-level drag-out (works into Cubase's Media Bay / track lane, plus
+// most other native apps) via the Chromium-specific DownloadURL DataTransfer
+// type — the same mechanism Gmail/Drive use for "drag attachment to desktop."
+// The browser fetches the URL itself once the OS drop completes; no extra
+// server work needed beyond the existing /audio route.
+function handleDragStart(e: React.DragEvent, sample: Sample) {
+  const mime = getAudioMimeType(sample.extension);
+  const audioUrl = `${window.location.origin}/api/samples/${sample.id}/audio`;
+  const downloadUrl = `${mime}:${encodeURIComponent(sample.filename)}:${audioUrl}`;
+
+  e.dataTransfer.setData("DownloadURL", downloadUrl);
+  e.dataTransfer.setData("text/uri-list", audioUrl);
+  e.dataTransfer.setData("text/plain", sample.filename);
+  e.dataTransfer.effectAllowed = "copy";
 }
 
 type RowProps = {
@@ -37,6 +54,9 @@ function Row({
     <div
       style={style}
       onClick={() => onSelect(sample)}
+      draggable={sample.missing === 0}
+      onDragStart={(e) => handleDragStart(e, sample)}
+      title={sample.missing === 0 ? "Drag into Cubase to add this sample" : undefined}
       className={`flex items-center gap-3 px-3 border-b border-border/60 cursor-pointer text-sm ${
         isSelected ? "bg-accent-blue/15" : "hover:bg-bg-panel-raised"
       }`}
