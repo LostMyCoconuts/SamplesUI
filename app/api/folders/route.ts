@@ -3,8 +3,8 @@ import { getDb } from "@/lib/db";
 
 export type FolderNode = {
   name: string;
-  path: string; // dir_path value used to filter samples for this exact folder
-  count: number; // direct sample count in this folder (non-recursive)
+  path: string; // dir_path value used to filter samples for this folder (and its subfolders)
+  count: number; // total sample count contained in this folder, including all subfolders
   children: FolderNode[];
 };
 
@@ -13,12 +13,12 @@ export type FolderNode = {
 function buildTree(rows: { dir_path: string; count: number }[]): FolderNode[] {
   const root: FolderNode = { name: "", path: "", count: 0, children: [] };
   const nodeByPath = new Map<string, FolderNode>([["", root]]);
+  const directCount = new Map<string, number>();
 
   for (const row of rows) {
-    if (row.dir_path === "") {
-      root.count += row.count;
-      continue;
-    }
+    directCount.set(row.dir_path, row.count);
+    if (row.dir_path === "") continue;
+
     const segments = row.dir_path.split("/");
     let parentPath = "";
     for (let i = 0; i < segments.length; i++) {
@@ -28,12 +28,20 @@ function buildTree(rows: { dir_path: string; count: number }[]): FolderNode[] {
         nodeByPath.set(currentPath, node);
         nodeByPath.get(parentPath)!.children.push(node);
       }
-      if (currentPath === row.dir_path) {
-        nodeByPath.get(currentPath)!.count += row.count;
-      }
       parentPath = currentPath;
     }
   }
+
+  // Rolls direct counts up so a folder that only contains subfolders (no
+  // files of its own) still shows how many samples live somewhere beneath
+  // it, instead of a misleading "0".
+  function rollUp(node: FolderNode): number {
+    const own = directCount.get(node.path) ?? 0;
+    const childTotal = node.children.reduce((sum, child) => sum + rollUp(child), 0);
+    node.count = own + childTotal;
+    return node.count;
+  }
+  rollUp(root);
 
   const sortChildren = (node: FolderNode) => {
     node.children.sort((a, b) => a.name.localeCompare(b.name));

@@ -41,7 +41,7 @@ function FolderTreeNode({
           <span className="w-4" />
         )}
         <span className="truncate flex-1">{node.name}</span>
-        <span className="text-xs text-text-faint">{node.count}</span>
+        {node.count > 0 && <span className="text-xs text-text-faint">{node.count}</span>}
       </div>
       {hasChildren && open && (
         <div>
